@@ -27,7 +27,9 @@ small{color:var(--dim);display:block}
 progress{width:100%;accent-color:var(--brand)}
 #page{overflow:auto;max-height:70vh;background:var(--paper,#fff);border-radius:12px}
 canvas{display:block;margin:auto;mix-blend-mode:multiply}
-#text{background:var(--paper,#fff);color:#222}
+#text{background:var(--paper,#fff);color:#222;padding:8px}
+#answer{white-space:pre-wrap;max-height:50vh;overflow:auto}
+input[type=password]{background:var(--card);border:1px solid #8884;border-radius:12px;padding:8px}
 #text .now{background:#ffd166}
 #text{max-height:45vh;overflow:auto}
 #text span{cursor:pointer}
@@ -58,19 +60,27 @@ label{display:block;margin:12px 0}
 </section>
 <section id="reader">
  <h3 id="rtitle">No book open</h3>
+ <div class="row"><button data-panel="ocrP">🔍 OCR / Text</button><button data-panel="notesP">📝 Notes</button><button data-panel="aiP">✨ AI</button></div>
+ <div id="ocrP" class="panel card" hidden>
+  <div class="row"><button id="ocr" class="p">Run OCR on this page</button></div><small id="ostat" role="status"></small>
+  <small>Tap a sentence to listen from there.</small><div id="text"></div>
+  <div class="row"><button id="sel" class="p">Read selection</button><button id="copy">Copy page text</button></div>
+ </div>
+ <div id="notesP" class="panel card" hidden>
+  <textarea id="note" rows="3" placeholder="Write a note about this page"></textarea>
+  <div class="row"><button id="saveNote" class="p">Save note</button></div><div id="noteList"></div>
+ </div>
+ <div id="aiP" class="panel card" hidden>
+  <div class="row"><button data-ask="Explain this page simply and suggest what to think about. Reply in Bengali.">Explain</button><button data-ask="Summarise this page in Bengali.">Summary</button><button data-ask="Translate the whole page into Bengali.">→ বাংলা</button><button data-ask="Translate the whole page into English.">→ English</button></div>
+  <textarea id="question" rows="2" placeholder="Ask about this page"></textarea>
+  <div class="row"><button id="askBtn" class="p">Ask AI</button><button id="speakAi">🔊 Listen</button></div>
+  <div id="answer" role="status"></div>
+  <small>The text of this page is sent to Google Gemini when you ask. Add your key in Settings.</small>
+ </div>
  <div class="row"><button id="prevP">‹</button><input id="num" type="number" min="1" style="width:70px"><span id="total"></span><button id="nextP">›</button><button id="zout">−</button><button id="zin">+</button><button id="rot">⟳</button><button id="full">⛶</button><button id="mark">🔖</button><button id="dl">Download</button></div>
  <label>Paper colour <select id="paper"><option value="#ffffff">White</option><option value="#f6f1e1">Cream (white print)</option><option value="#e6e1d3">Newsprint</option><option value="#f0dfbd">Sepia</option></select></label>
- <small>Swipe up on the page for the next page, down for the previous one.</small>
+ <small>Swipe left or up for the next page, right or down for the previous one.</small>
  <div id="page"><canvas id="cv"></canvas></div>
- <p><small>Tap a sentence to listen from there.</small></p>
- <div class="row"><button id="ocr" class="p">Run OCR on this page</button></div>
- <small id="ostat" role="status"></small>
- <div id="text" class="card"></div>
- <h3>My notes on this page</h3>
- <textarea id="note" rows="3" placeholder="Write a note"></textarea>
- <div class="row"><button id="saveNote" class="p">Save note</button></div>
- <div id="noteList"></div>
- <div class="row"><button id="sel" class="p">Read selection</button><button id="copy">Copy page text</button></div>
 </section>
 <section id="audio">
  <img id="cover" alt=""><h2 id="atitle">Open a book to listen</h2><small id="ainfo"></small><progress id="bar" value="0" max="1"></progress>
@@ -92,7 +102,9 @@ label{display:block;margin:12px 0}
  <label>Text size <input id="size" type="range" min="14" max="28" value="17"></label>
  <label><input id="auto" type="checkbox" checked> Continue to the next page</label>
  <label><input id="scroll" type="checkbox" checked> Auto-scroll to the spoken sentence</label>
- <p>App version: <b class="ver"></b></p><p id="space"></p><button id="wipe">Delete all app data</button>
+ <p>App version: <b class="ver"></b></p><label>Gemini API key <input id="key" type="password" autocomplete="off" style="width:100%"></label>
+ <label>AI model <input id="model" type="search"></label>
+ <p id="space"></p><button id="wipe">Delete all app data</button>
  <p><small>Voices come from your device. Offline reading needs an installed offline voice.</small></p>
 </section>
 </main>
