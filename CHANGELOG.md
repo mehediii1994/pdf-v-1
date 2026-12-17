@@ -1,5 +1,11 @@
 # Porhi version history
 
+## 1.6.0
+- Tidy toolbar and large side arrows
+- The whole page fits the screen
+- Fixed vertical swipe on phones
+- Enter goes to the next page, Shift+Enter goes back
+
 ## 1.5.0
 - Computer layout and mobile layout (Auto, Mobile or Computer in Settings)
 - Keyboard shortcuts including arrows and F2 full screen
@@ -8,6 +14,12 @@
 - Swipe left or right to turn pages
 - OCR, Notes and AI buttons at the top; panels stay hidden until opened
 - AI explain, summary, translation and questions (needs your Gemini API key)
+
+## 1.6.0
+- Tidy toolbar and large side arrows
+- The whole page fits the screen
+- Fixed vertical swipe on phones
+- Enter goes to the next page, Shift+Enter goes back
 
 ## 1.5.0
 - Computer layout and mobile layout (Auto, Mobile or Computer in Settings)

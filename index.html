@@ -51,6 +51,18 @@ label{display:block;margin:12px 0}
 .desk #toast{left:126px;bottom:24px}
 :focus-visible{outline:3px solid #e8890c;outline-offset:2px}
 #reader:fullscreen{background:var(--bg);overflow:auto;padding:16px}
+#tools{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 8px}
+.grp{display:flex;gap:4px;align-items:center;flex:1 1 100%}
+.grp>*{flex:1;min-width:0;white-space:nowrap}
+#tools button,#tools select,#tools input{padding:6px 2px;text-align:center}
+#tools #num{width:64px;flex:0 0 64px}#tools span{flex:0 0 auto;padding:0 4px}
+#tools select{flex:2}
+.desk .grp{flex:1 1 auto}
+#wrap{position:relative}
+#page{display:flex;max-height:none}.desk #page{max-height:none}
+#page canvas{margin:auto;flex:none}
+#sidePrev,#sideNext{position:absolute;top:50%;transform:translateY(-50%);width:40px;height:64px;padding:0;font-size:28px;opacity:.55;z-index:1}
+#sidePrev{left:2px}#sideNext{right:2px}
 </style>
 </head>
 <body>
@@ -67,8 +79,12 @@ label{display:block;margin:12px 0}
  <div id="list"></div>
 </section>
 <section id="reader">
- <h3 id="rtitle">No book open</h3>
- <div class="row"><button data-panel="ocrP">🔍 OCR / Text</button><button data-panel="notesP">📝 Notes</button><button data-panel="aiP">✨ AI</button></div>
+ <small id="rtitle">No book open</small>
+ <div id="tools">
+  <div class="grp"><button data-panel="ocrP">🔍 OCR</button><button data-panel="notesP">📝 Notes</button><button data-panel="aiP">✨ AI</button></div>
+  <div class="grp"><button id="prevP" title="Previous page" aria-label="Previous page">‹</button><input id="num" type="number" min="1" aria-label="Page number"><span id="total"></span><button id="nextP" title="Next page" aria-label="Next page">›</button></div>
+  <div class="grp"><button id="zout" title="Zoom out" aria-label="Zoom out">−</button><button id="zin" title="Zoom in" aria-label="Zoom in">+</button><button id="rot" title="Rotate" aria-label="Rotate">⟳</button><button id="full" title="Full screen" aria-label="Full screen">⛶</button><button id="mark" title="Bookmark" aria-label="Bookmark">🔖</button><button id="dl" title="Download" aria-label="Download">⬇</button><select id="paper" aria-label="Paper colour"><option value="#ffffff">White</option><option value="#f6f1e1">Cream (white print)</option><option value="#e6e1d3">Newsprint</option><option value="#f0dfbd">Sepia</option></select></div>
+ </div>
  <div id="ocrP" class="panel card" hidden>
   <div class="row"><button id="ocr" class="p">Run OCR on this page</button></div><small id="ostat" role="status"></small>
   <small>Tap a sentence to listen from there.</small><div id="text"></div>
@@ -85,10 +101,7 @@ label{display:block;margin:12px 0}
   <div id="answer" role="status"></div>
   <small>The text of this page is sent to Google Gemini when you ask. Add your key in Settings.</small>
  </div>
- <div class="row"><button id="prevP">‹</button><input id="num" type="number" min="1" style="width:70px"><span id="total"></span><button id="nextP">›</button><button id="zout">−</button><button id="zin">+</button><button id="rot">⟳</button><button id="full">⛶</button><button id="mark">🔖</button><button id="dl">Download</button></div>
- <label>Paper colour <select id="paper"><option value="#ffffff">White</option><option value="#f6f1e1">Cream (white print)</option><option value="#e6e1d3">Newsprint</option><option value="#f0dfbd">Sepia</option></select></label>
- <small>Swipe left or up for the next page, right or down for the previous one.</small>
- <div id="page"><canvas id="cv"></canvas></div>
+ <div id="wrap"><button id="sidePrev" title="Previous page" aria-label="Previous page">‹</button><div id="page"><canvas id="cv"></canvas></div><button id="sideNext" title="Next page" aria-label="Next page">›</button></div>
 </section>
 <section id="audio">
  <img id="cover" alt=""><h2 id="atitle">Open a book to listen</h2><small id="ainfo"></small><progress id="bar" value="0" max="1"></progress>
@@ -105,7 +118,7 @@ label{display:block;margin:12px 0}
 <section id="settings">
  <h2>Settings</h2>
  <label>Screen mode <select id="mode"><option value="auto">Auto</option><option value="mobile">Mobile</option><option value="desk">Computer</option></select></label>
- <p><small>Keyboard: ← → or Page Up/Down change page, Home/End first or last page, Space play or pause, + − zoom, F or F2 full screen, B bookmark, R rotate, Tab moves between buttons.</small></p>
+ <p><small>Keyboard: Enter, ← → or Page Up/Down change page (Shift+Enter goes back), Home/End first or last page, Space play or pause, + − zoom, F or F2 full screen, B bookmark, R rotate, Tab moves between buttons.</small></p>
  <label>App name <input id="title" type="search" maxlength="30"></label>
  <label>Button colour <input id="accent" type="color"></label>
  <label>Theme <select id="theme"><option value="system">System</option><option value="light">Light</option><option value="dark">Dark</option></select></label>

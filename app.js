@@ -1,5 +1,5 @@
 // Change this number with every update
-const VERSION = '1.5.0';
+const VERSION = '1.6.0';
 const $ = id => document.getElementById(id);
 document.querySelectorAll('.ver').forEach(e => e.textContent = 'v' + VERSION);
 const el = (tag, text, cls) => { const e = document.createElement(tag); e.textContent = text || ''; if (cls) e.className = cls; return e; };
@@ -102,9 +102,12 @@ async function loadPage(n, seg = 0) {
 async function draw() {
   if (!doc) return;
   task?.cancel(); const p = await doc.getPage(page), rot = (p.rotate + rotation) % 360;
-  const fit = Math.min($('page').clientWidth || innerWidth - 32, 860) / p.getViewport({ scale: 1, rotation: rot }).width;
+  const box = $('page'), used = $('tools').offsetHeight + (document.fullscreenElement ? 56 : document.documentElement.classList.contains('desk') ? 130 : 210);
+  const high = Math.max(280, innerHeight - used), one = p.getViewport({ scale: 1, rotation: rot });
+  box.style.height = high + 'px';
+  const fit = Math.min((box.clientWidth || innerWidth - 32) / one.width, high / one.height);
   const v = p.getViewport({ scale: fit * zoom, rotation: rot }), r = Math.min(devicePixelRatio, 2), c = $('cv');
-  task?.cancel(); c.width = v.width * r; c.height = v.height * r; c.style.width = v.width + 'px'; $('page').style.touchAction = zoom > 1 ? 'auto' : 'pan-y';
+  task?.cancel(); c.width = v.width * r; c.height = v.height * r; c.style.width = v.width + 'px'; $('page').style.touchAction = zoom > 1 ? 'auto' : 'none';
   task = p.render({ canvasContext: c.getContext('2d'), viewport: v, transform: [r, 0, 0, r, 0, 0] });
   task.promise.catch(() => {});
 }
@@ -154,7 +157,7 @@ async function turn(n) { const was = playing; stop(); await loadPage(n); if (was
 $('play').onclick = () => playing ? stop() : play();
 $('stop').onclick = () => { stop(); cur = 0; mark(true); };
 $('prevS').onclick = () => step(-1); $('nextS').onclick = () => step(1);
-$('prevP').onclick = () => turn(page - 1); $('nextP').onclick = () => turn(page + 1); $('num').onchange = e => turn(+e.target.value);
+$('prevP').onclick = () => turn(page - 1); $('nextP').onclick = () => turn(page + 1); $('sidePrev').onclick = () => turn(page - 1); $('sideNext').onclick = () => turn(page + 1); $('num').onchange = e => turn(+e.target.value);
 // Swipe turns the page once the page box is already at its top or bottom edge
 let touch;
 $('page').addEventListener('touchstart', e => {
@@ -283,8 +286,12 @@ $('speakAi').onclick = () => {
 
 // Keyboard shortcuts for computers
 addEventListener('keydown', e => {
-  if (e.ctrlKey || e.metaKey || e.altKey || e.target.closest('input,textarea,select') || !doc || !$('reader').classList.contains('on') && e.key !== ' ') return;
-  if (e.key === ' ' && e.target.closest('button,label')) return;
+  if (e.ctrlKey || e.metaKey || e.altKey || !doc || !$('reader').classList.contains('on')) return;
+  if (e.target.closest('textarea,select,input')) return;
+  // A button reached with Tab keeps its normal Enter and Space action
+  if ((e.key === 'Enter' || e.key === ' ') && e.target.closest('button:focus-visible')) return;
+  if (e.key === 'Enter') { e.preventDefault(); return turn(page + (e.shiftKey ? -1 : 1)); }
+  if (zoom <= 1 && (e.key === 'ArrowDown' || e.key === 'ArrowUp')) { e.preventDefault(); return turn(page + (e.key === 'ArrowDown' ? 1 : -1)); }
   const keys = {
     ArrowRight: () => turn(page + 1), PageDown: () => turn(page + 1), ArrowLeft: () => turn(page - 1), PageUp: () => turn(page - 1),
     Home: () => turn(1), End: () => turn(doc.numPages), ' ': () => $('play').click(),
@@ -297,6 +304,9 @@ addEventListener('keydown', e => {
 let resizeTimer;
 addEventListener('resize', () => { clearTimeout(resizeTimer); resizeTimer = setTimeout(() => { apply(); if ($('reader').classList.contains('on')) draw(); }, 200); });
 document.addEventListener('fullscreenchange', () => draw());
+
+// Give the keyboard back to the page after picking a colour or typing a page number
+for (const id of ['paper', 'num']) $(id).addEventListener('change', e => e.target.blur());
 
 $('file').onchange = e => { importFiles([...e.target.files]); e.target.value = ''; };
 ondragover = e => e.preventDefault();
