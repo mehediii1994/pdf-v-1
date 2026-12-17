@@ -1,5 +1,5 @@
 // Change this number with every update
-const VERSION = '1.1.0';
+const VERSION = '1.3.0';
 const $ = id => document.getElementById(id);
 document.querySelectorAll('.ver').forEach(e => e.textContent = 'v' + VERSION);
 const el = (tag, text, cls) => { const e = document.createElement(tag); e.textContent = text || ''; if (cls) e.className = cls; return e; };
@@ -13,13 +13,13 @@ const store = (name, mode = 'readonly') => db.transaction(name, mode).objectStor
 const save = b => req(store('books', 'readwrite').put(b)).catch(() => toast('Could not save. Storage may be full.'));
 const allBooks = () => req(store('books').getAll());
 
-let prefs = { theme: 'system', size: 17, lang: 'auto', rate: '1', vol: 1, vbn: '', ven: '', auto: true, scroll: true };
+let prefs = { theme: 'system', size: 17, lang: 'auto', rate: '1', vol: 1, vbn: '', ven: '', auto: true, scroll: true, paper: '#f6f1e1', title: 'পড়ি · Porhi', accent: '#8fd3e8' };
 try { Object.assign(prefs, JSON.parse(localStorage.getItem('porhi') || '{}')); } catch {}
 
 let doc, book, page = 1, zoom = 1, rotation = 0, segs = [], cur = 0, playing = false, token = 0, renderId = 0, task, favOnly = false;
 
 // Navigation
-const tabs = [['home','🏠','Home'],['library','📚','Library'],['audio','🎧','Audio'],['marks','🔖','Bookmarks'],['settings','⚙️','Settings']];
+const tabs = [['home','🏠','Home'],['library','📚','Library'],['audio','🎧','Audio'],['marks','📝','Notes'],['settings','⚙️','Settings']];
 for (const [id, icon, name] of tabs) {
   const b = el('button'); b.dataset.go = id; b.append(el('span', icon), el('span', name));
   b.onclick = () => show(id); document.querySelector('nav').append(b);
@@ -56,7 +56,7 @@ function card(b) {
   act('Rename', async () => { const n = prompt('New title', b.name); if (n?.trim()) { b.name = n.trim(); await save(b); refresh(); } });
   act('Delete', async () => {
     if (!confirm('Delete ' + b.name + '?')) return;
-    if (book?.id === b.id) { stop(); doc.destroy(); doc = book = null; segs = []; $('text').textContent = $('line').textContent = ''; $('cv').width = 0; $('cover').src = ''; $('rtitle').textContent = $('atitle').textContent = 'No book open'; }
+    if (book?.id === b.id) { stop(); doc.destroy(); doc = book = null; segs = []; $('text').textContent = $('line').textContent = ''; $('cv').width = 0; $('cover').src = ''; $('noteList').textContent = ''; $('rtitle').textContent = $('atitle').textContent = 'No book open'; }
     await req(store('books', 'readwrite').delete(b.id)); await req(store('files', 'readwrite').delete(b.id)); refresh();
   });
   info.append(el('b', b.name), el('small', `${(b.size / 1048576).toFixed(1)} MB, page ${b.page} of ${b.pages}`));
@@ -73,6 +73,7 @@ async function refresh() {
     go.onclick = () => openBook(b.id, n); rm.onclick = async () => { b.marks = b.marks.filter(m => m !== n); await save(b); refresh(); };
     c.append(go, rm); return c;
   })), 'Tap 🔖 while reading to save a page.');
+  $('blist').append(...books.flatMap(b => (b.notes || []).map(n => noteCard(b, n))));
 }
 
 // Reader
@@ -96,7 +97,7 @@ async function loadPage(n, seg = 0) {
   cur = Math.min(seg, Math.max(0, segs.length - 1));
   $('text').replaceChildren(...segs.map((s, i) => { const x = el('span', s + ' '); x.onclick = () => { cur = i; play(); }; return x; }));
   if (!segs.length) $('text').textContent = 'No selectable text on this page. It is probably a scan. Tap “Run OCR on this page”.';
-  $('num').value = page; book.page = page; book.seg = cur; mark(); save(book); await draw();
+  $('num').value = page; book.page = page; book.seg = cur; mark(); save(book); editing = null; $('note').value = ''; showNotes(); await draw();
 }
 async function draw() {
   if (!doc) return;
@@ -154,6 +155,20 @@ $('play').onclick = () => playing ? stop() : play();
 $('stop').onclick = () => { stop(); cur = 0; mark(true); };
 $('prevS').onclick = () => step(-1); $('nextS').onclick = () => step(1);
 $('prevP').onclick = () => turn(page - 1); $('nextP').onclick = () => turn(page + 1); $('num').onchange = e => turn(+e.target.value);
+// Swipe turns the page once the page box is already at its top or bottom edge
+let touch;
+$('page').addEventListener('touchstart', e => {
+  const b = $('page');
+  touch = e.touches.length === 1 ? { x: e.touches[0].clientX, y: e.touches[0].clientY, top: b.scrollTop <= 2, end: b.scrollTop + b.clientHeight >= b.scrollHeight - 2 } : null;
+}, { passive: true });
+$('page').addEventListener('touchend', async e => {
+  if (!touch || !doc) return;
+  const dx = e.changedTouches[0].clientX - touch.x, dy = e.changedTouches[0].clientY - touch.y;
+  const d = dy < 0 && touch.end ? 1 : dy > 0 && touch.top ? -1 : 0;
+  touch = null;
+  if (!d || Math.abs(dy) < 60 || Math.abs(dy) < Math.abs(dx) * 1.5 || page + d < 1 || page + d > doc.numPages) return;
+  await turn(page + d); $('page').scrollTop = 0; $('page').scrollIntoView({ block: 'nearest' });
+}, { passive: true });
 $('zin').onclick = () => { zoom = Math.min(3, zoom + .25); draw(); };
 $('zout').onclick = () => { zoom = Math.max(.5, zoom - .25); draw(); };
 $('rot').onclick = () => { rotation = (rotation + 90) % 360; draw(); };
@@ -200,6 +215,33 @@ $('ocr').onclick = async () => {
   ocrBusy = false;
 };
 
+// Notes: write, edit and delete
+let editing = null;
+function noteCard(b, n) {
+  const c = el('div', '', 'card'), row = el('div', '', 'row');
+  const act = (label, fn) => { const x = el('button', label); x.onclick = fn; row.append(x); };
+  act('Edit', async () => { if (book?.id !== b.id || page !== n.page) await openBook(b.id, n.page); else show('reader'); editing = n.id; $('note').value = n.text; $('note').focus(); });
+  act('Delete', async () => {
+    if (!confirm('Delete this note?')) return;
+    const t = book?.id === b.id ? book : b;
+    t.notes = t.notes.filter(x => x.id !== n.id); await save(t);
+    if (editing === n.id) { editing = null; $('note').value = ''; }
+    showNotes(); refresh();
+  });
+  c.append(el('small', `${b.name}, page ${n.page}`), el('p', n.text), row); return c;
+}
+function showNotes() { $('noteList').replaceChildren(...(book?.notes || []).filter(n => n.page === page).map(n => noteCard(book, n))); }
+$('saveNote').onclick = async () => {
+  const text = $('note').value.trim();
+  if (!book) return toast('Open a book first.');
+  if (!text) return toast('Write something first.');
+  const old = (book.notes || []).find(n => n.id === editing);
+  if (old) old.text = text; else book.notes = [...(book.notes || []), { id: Date.now(), page, text }];
+  await save(book); editing = null; $('note').value = ''; showNotes(); toast('Note saved');
+};
+const tick = () => $('clock').textContent = new Date().toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+tick(); setInterval(tick, 1000);
+
 $('file').onchange = e => { importFiles([...e.target.files]); e.target.value = ''; };
 ondragover = e => e.preventDefault();
 ondrop = e => { e.preventDefault(); importFiles([...e.dataTransfer.files]); };
@@ -210,9 +252,13 @@ $('favOnly').onclick = () => { favOnly = !favOnly; $('favOnly').classList.toggle
 const dark = matchMedia('(prefers-color-scheme: dark)');
 function apply() {
   document.documentElement.dataset.theme = prefs.theme === 'system' ? (dark.matches ? 'dark' : 'light') : prefs.theme;
+  document.documentElement.style.setProperty('--paper', prefs.paper);
+  const [r, g, b] = prefs.accent.match(/\w\w/g).map(x => parseInt(x, 16)), root = document.documentElement.style;
+  root.setProperty('--brand', prefs.accent); root.setProperty('--on', r * .3 + g * .59 + b * .11 > 140 ? '#06292a' : '#ffffff');
+  $('appName').textContent = document.title = prefs.title.trim() || 'Porhi';
   $('text').style.fontSize = prefs.size + 'px';
 }
-for (const k of ['theme','size','lang','rate','vol','vbn','ven','auto','scroll']) {
+for (const k of ['theme','size','lang','rate','vol','vbn','ven','auto','scroll','paper','title','accent']) {
   const i = $(k), key = i.type === 'checkbox' ? 'checked' : 'value'; i[key] = prefs[k];
   i.onchange = () => { prefs[k] = i[key]; try { localStorage.setItem('porhi', JSON.stringify(prefs)); } catch {} apply(); if (playing) play(); };
 }
