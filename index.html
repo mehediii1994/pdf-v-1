@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Porhi: Smart PDF Reader</title>
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#155e63">
+<link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#eef3f2;--card:#fff;--ink:#172b2d;--dim:#5d7173;--brand:#155e63;--on:#fff;--mark:#ffd166}
+[data-theme=dark]{--bg:#0f1b1d;--card:#19292c;--ink:#e6efee;--dim:#9ab0b2;--brand:#5cc2bd;--on:#06292a;--mark:#7a5a0c}
+*{box-sizing:border-box;margin:0}
+body{font:16px/1.6 'Hind Siliguri',sans-serif;background:var(--bg);color:var(--ink);padding:env(safe-area-inset-top) 0 90px}
+main{max-width:720px;margin:auto;padding:16px}
+button,input,select{font:inherit;color:inherit}
+button,select,input[type=search],input[type=number]{background:var(--card);border:1px solid #8884;border-radius:12px;padding:8px 12px;min-height:44px}
+.p,.card.p{background:var(--brand);color:var(--on);border:0}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:10px 0}
+.card{background:var(--card);border-radius:16px;padding:12px;margin:10px 0}
+.book{display:flex;gap:12px}.book img{width:64px;height:88px;object-fit:cover;border-radius:6px}
+.book>div{flex:1;min-width:0;overflow-wrap:anywhere}
+small{color:var(--dim);display:block}
+progress{width:100%;accent-color:var(--brand)}
+#page{overflow:auto;background:var(--card);border-radius:12px}
+canvas{display:block;margin:auto}
+#text{max-height:45vh;overflow:auto}
+#text span{cursor:pointer}
+.now,#line{background:var(--mark);border-radius:4px}
+#line{padding:12px;min-height:80px;margin:12px 0}
+#cover{display:block;width:140px;margin:auto;border-radius:10px}
+#play{width:100%;font-size:20px;min-height:60px}
+nav{position:fixed;bottom:0;left:0;right:0;display:flex;background:var(--card);padding:6px 4px calc(6px + env(safe-area-inset-bottom))}
+nav button{flex:1;border:0;font-size:12px;display:grid;justify-items:center;padding:4px}
+nav .on{background:var(--brand);color:var(--on)}
+section{display:none}section.on{display:block}
+#toast{position:fixed;bottom:100px;left:16px;right:16px;background:var(--ink);color:var(--bg);padding:12px;border-radius:12px;display:none;z-index:2}
+label{display:block;margin:12px 0}
+</style>
+</head>
+<body>
+<main>
+<section id="home" class="on">
+ <h1>পড়ি · Porhi</h1><small class="ver"></small><p id="hello"></p>
+ <label class="p card" style="display:block;text-align:center">Import PDF<input id="file" type="file" accept="application/pdf" multiple hidden></label>
+ <small>Or drop PDF files anywhere. They stay on this device.</small>
+ <h3>Continue reading</h3><div id="recent"></div>
+</section>
+<section id="library">
+ <div class="row"><input id="q" type="search" placeholder="Search by name"><select id="sort"><option value="opened">Recently opened</option><option value="name">Name</option><option value="added">Date added</option></select><button id="favOnly">☆ Favorites</button></div>
+ <div id="list"></div>
+</section>
+<section id="reader">
+ <h3 id="rtitle">No book open</h3>
+ <div class="row"><button id="prevP">‹</button><input id="num" type="number" min="1" style="width:70px"><span id="total"></span><button id="nextP">›</button><button id="zout">−</button><button id="zin">+</button><button id="rot">⟳</button><button id="full">⛶</button><button id="mark">🔖</button><button id="dl">Download</button></div>
+ <div id="page"><canvas id="cv"></canvas></div>
+ <p><small>Tap a sentence to listen from there.</small></p>
+ <div class="row"><button id="ocr" class="p">Run OCR on this page</button></div>
+ <small id="ostat" role="status"></small>
+ <div id="text" class="card"></div>
+ <div class="row"><button id="sel" class="p">Read selection</button><button id="copy">Copy page text</button></div>
+</section>
+<section id="audio">
+ <img id="cover" alt=""><h2 id="atitle">Open a book to listen</h2><small id="ainfo"></small><progress id="bar" value="0" max="1"></progress>
+ <div id="line"></div>
+ <button id="play" class="p">▶ Play</button>
+ <div class="row"><button id="prevS">⏮ Previous</button><button id="stop">⏹ Stop</button><button id="nextS">Next ⏭</button></div>
+ <label>Language <select id="lang"><option value="auto">Auto detect</option><option value="bn">বাংলা</option><option value="en">English</option></select></label>
+ <label>Bengali voice <select id="vbn"></select></label>
+ <label>English voice <select id="ven"></select></label>
+ <label>Speed <select id="rate"><option>0.75</option><option selected>1</option><option>1.25</option><option>1.5</option><option>1.75</option><option>2</option></select></label>
+ <label>Volume <input id="vol" type="range" min="0" max="1" step="0.1" value="1"></label>
+</section>
+<section id="marks"><h2>Bookmarks</h2><div id="blist"></div></section>
+<section id="settings">
+ <h2>Settings</h2>
+ <label>Theme <select id="theme"><option value="system">System</option><option value="light">Light</option><option value="dark">Dark</option></select></label>
+ <label>Text size <input id="size" type="range" min="14" max="28" value="17"></label>
+ <label><input id="auto" type="checkbox" checked> Continue to the next page</label>
+ <label><input id="scroll" type="checkbox" checked> Auto-scroll to the spoken sentence</label>
+ <p>App version: <b class="ver"></b></p><p id="space"></p><button id="wipe">Delete all app data</button>
+ <p><small>Voices come from your device. Offline reading needs an installed offline voice.</small></p>
+</section>
+</main>
+<div id="toast" role="status"></div>
+<nav></nav>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
