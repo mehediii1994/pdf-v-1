@@ -1,5 +1,5 @@
 // Change this number with every update
-const VERSION = '1.4.0';
+const VERSION = '1.5.0';
 const $ = id => document.getElementById(id);
 document.querySelectorAll('.ver').forEach(e => e.textContent = 'v' + VERSION);
 const el = (tag, text, cls) => { const e = document.createElement(tag); e.textContent = text || ''; if (cls) e.className = cls; return e; };
@@ -13,7 +13,7 @@ const store = (name, mode = 'readonly') => db.transaction(name, mode).objectStor
 const save = b => req(store('books', 'readwrite').put(b)).catch(() => toast('Could not save. Storage may be full.'));
 const allBooks = () => req(store('books').getAll());
 
-let prefs = { theme: 'system', size: 17, lang: 'auto', rate: '1', vol: 1, vbn: '', ven: '', auto: true, scroll: true, paper: '#f6f1e1', title: 'পড়ি · Porhi', accent: '#8fd3e8', key: '', model: 'gemini-3.8-flash' };
+let prefs = { theme: 'system', size: 17, lang: 'auto', rate: '1', vol: 1, vbn: '', ven: '', auto: true, scroll: true, paper: '#f6f1e1', title: 'পড়ি · Porhi', accent: '#8fd3e8', mode: 'auto', key: '', model: 'gemini-3.8-flash' };
 try { Object.assign(prefs, JSON.parse(localStorage.getItem('porhi') || '{}')); } catch {}
 
 let doc, book, page = 1, zoom = 1, rotation = 0, segs = [], cur = 0, playing = false, token = 0, renderId = 0, task, favOnly = false;
@@ -102,7 +102,7 @@ async function loadPage(n, seg = 0) {
 async function draw() {
   if (!doc) return;
   task?.cancel(); const p = await doc.getPage(page), rot = (p.rotate + rotation) % 360;
-  const fit = ($('page').clientWidth || innerWidth - 32) / p.getViewport({ scale: 1, rotation: rot }).width;
+  const fit = Math.min($('page').clientWidth || innerWidth - 32, 860) / p.getViewport({ scale: 1, rotation: rot }).width;
   const v = p.getViewport({ scale: fit * zoom, rotation: rot }), r = Math.min(devicePixelRatio, 2), c = $('cv');
   task?.cancel(); c.width = v.width * r; c.height = v.height * r; c.style.width = v.width + 'px'; $('page').style.touchAction = zoom > 1 ? 'auto' : 'pan-y';
   task = p.render({ canvasContext: c.getContext('2d'), viewport: v, transform: [r, 0, 0, r, 0, 0] });
@@ -281,6 +281,23 @@ $('speakAi').onclick = () => {
   stop(); const next = i => i < parts.length && say(parts[i], () => next(i + 1)); next(0);
 };
 
+// Keyboard shortcuts for computers
+addEventListener('keydown', e => {
+  if (e.ctrlKey || e.metaKey || e.altKey || e.target.closest('input,textarea,select') || !doc || !$('reader').classList.contains('on') && e.key !== ' ') return;
+  if (e.key === ' ' && e.target.closest('button,label')) return;
+  const keys = {
+    ArrowRight: () => turn(page + 1), PageDown: () => turn(page + 1), ArrowLeft: () => turn(page - 1), PageUp: () => turn(page - 1),
+    Home: () => turn(1), End: () => turn(doc.numPages), ' ': () => $('play').click(),
+    '+': () => $('zin').click(), '=': () => $('zin').click(), '-': () => $('zout').click(),
+    f: () => $('full').click(), F2: () => $('full').click(), b: () => $('mark').click(), r: () => $('rot').click()
+  };
+  const run = keys[e.key.length === 1 ? e.key.toLowerCase() : e.key];
+  if (run) { e.preventDefault(); run(); }
+});
+let resizeTimer;
+addEventListener('resize', () => { clearTimeout(resizeTimer); resizeTimer = setTimeout(() => { apply(); if ($('reader').classList.contains('on')) draw(); }, 200); });
+document.addEventListener('fullscreenchange', () => draw());
+
 $('file').onchange = e => { importFiles([...e.target.files]); e.target.value = ''; };
 ondragover = e => e.preventDefault();
 ondrop = e => { e.preventDefault(); importFiles([...e.dataTransfer.files]); };
@@ -295,9 +312,10 @@ function apply() {
   const [r, g, b] = prefs.accent.match(/\w\w/g).map(x => parseInt(x, 16)), root = document.documentElement.style;
   root.setProperty('--brand', prefs.accent); root.setProperty('--on', r * .3 + g * .59 + b * .11 > 140 ? '#06292a' : '#ffffff');
   $('appName').textContent = document.title = prefs.title.trim() || 'Porhi';
+  document.documentElement.classList.toggle('desk', prefs.mode === 'desk' || (prefs.mode === 'auto' && innerWidth >= 900));
   $('text').style.fontSize = prefs.size + 'px';
 }
-for (const k of ['theme','size','lang','rate','vol','vbn','ven','auto','scroll','paper','title','accent','key','model']) {
+for (const k of ['theme','size','lang','rate','vol','vbn','ven','auto','scroll','paper','title','accent','key','model','mode']) {
   const i = $(k), key = i.type === 'checkbox' ? 'checked' : 'value'; i[key] = prefs[k];
   i.onchange = () => { prefs[k] = i[key]; try { localStorage.setItem('porhi', JSON.stringify(prefs)); } catch {} apply(); if (playing) play(); };
 }

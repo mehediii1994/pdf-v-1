@@ -1,5 +1,23 @@
 # Porhi version history
 
+## 1.5.0
+- Computer layout and mobile layout (Auto, Mobile or Computer in Settings)
+- Keyboard shortcuts including arrows and F2 full screen
+
+## 1.4.0
+- Swipe left or right to turn pages
+- OCR, Notes and AI buttons at the top; panels stay hidden until opened
+- AI explain, summary, translation and questions (needs your Gemini API key)
+
+## 1.5.0
+- Computer layout and mobile layout (Auto, Mobile or Computer in Settings)
+- Keyboard shortcuts including arrows and F2 full screen
+
+## 1.4.0
+- Swipe left or right to turn pages
+- OCR, Notes and AI buttons at the top; panels stay hidden until opened
+- AI explain, summary, translation and questions (needs your Gemini API key)
+
 ## 1.3.0
 - Clock in the top bar
 - Change the app name and button colour in Settings

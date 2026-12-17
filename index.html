@@ -43,6 +43,14 @@ nav .on{background:var(--brand);color:var(--on)}
 section{display:none}section.on{display:block}
 #toast{position:fixed;bottom:100px;left:16px;right:16px;background:var(--ink);color:var(--bg);padding:12px;border-radius:12px;display:none;z-index:2}
 label{display:block;margin:12px 0}
+.desk body{padding:0 0 24px 110px}
+.desk main{max-width:980px}
+.desk nav{top:0;right:auto;width:110px;flex-direction:column;justify-content:flex-start;gap:8px;z-index:3}
+.desk nav button{flex:0;padding:10px}
+.desk #page{max-height:82vh}
+.desk #toast{left:126px;bottom:24px}
+:focus-visible{outline:3px solid #e8890c;outline-offset:2px}
+#reader:fullscreen{background:var(--bg);overflow:auto;padding:16px}
 </style>
 </head>
 <body>
@@ -96,6 +104,8 @@ label{display:block;margin:12px 0}
 <section id="marks"><h2>Bookmarks and notes</h2><div id="blist"></div></section>
 <section id="settings">
  <h2>Settings</h2>
+ <label>Screen mode <select id="mode"><option value="auto">Auto</option><option value="mobile">Mobile</option><option value="desk">Computer</option></select></label>
+ <p><small>Keyboard: ← → or Page Up/Down change page, Home/End first or last page, Space play or pause, + − zoom, F or F2 full screen, B bookmark, R rotate, Tab moves between buttons.</small></p>
  <label>App name <input id="title" type="search" maxlength="30"></label>
  <label>Button colour <input id="accent" type="color"></label>
  <label>Theme <select id="theme"><option value="system">System</option><option value="light">Light</option><option value="dark">Dark</option></select></label>
